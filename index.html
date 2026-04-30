@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小秋 | 动态导航</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap');
+        
+        body {
+            background: #f4f7f6;
+            font-family: 'Noto Sans SC', sans-serif;
+            color: #333;
+            min-height: 100vh;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            border-radius: 24px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+        }
+
+        .link-card {
+            transition: all 0.3s ease;
+            border: 1px solid transparent;
+        }
+
+        .link-card:hover {
+            background: white;
+            transform: translateY(-2px);
+            border-color: #a8dadc;
+        }
+
+        .edit-mode .delete-btn, .edit-mode .edit-btn { display: block; }
+        .delete-btn, .edit-btn { display: none; }
+    </style>
+</head>
+<body class="flex items-center justify-center p-6">
+
+    <div class="w-full max-w-xl">
+        <div class="glass-card p-8">
+            <div class="flex justify-between items-end mb-8 border-b border-gray-100 pb-6">
+                <div>
+                    <h1 class="text-3xl font-bold tracking-tighter text-gray-800">小秋</h1>
+                    <p class="text-xs text-gray-400 mt-1 uppercase tracking-widest">Xingyuan Studio</p>
+                </div>
+                <button onclick="toggleEditMode()" id="manageBtn" class="text-xs px-3 py-1 rounded-full border border-gray-200 text-gray-400 hover:bg-gray-50 transition">
+                    管理列表
+                </button>
+            </div>
+
+            <div id="linksContainer" class="space-y-3">
+                </div>
+
+            <div id="addForm" class="hidden mt-8 pt-6 border-t border-dashed border-gray-200">
+                <h3 class="text-sm font-medium text-gray-600 mb-4">添加新站点</h3>
+                <div class="space-y-3">
+                    <input type="text" id="newName" placeholder="网站名称" class="w-full px-4 py-2 rounded-xl border border-gray-100 focus:outline-none focus:ring-2 focus:ring-cyan-100 text-sm">
+                    <input type="text" id="newUrl" placeholder="网址 (需包含 http:// 或 https://)" class="w-full px-4 py-2 rounded-xl border border-gray-100 focus:outline-none focus:ring-2 focus:ring-cyan-100 text-sm font-mono">
+                    <button onclick="addLink()" class="w-full py-2 bg-gray-800 text-white rounded-xl text-sm hover:bg-black transition">保存到本地</button>
+                </div>
+            </div>
+
+            <footer class="mt-10 text-center">
+                <p class="text-[10px] text-gray-300 tracking-widest">543325704@QQ.COM</p>
+            </footer>
+        </div>
+    </div>
+
+    <script>
+        // 初始预设数据（仅在第一次打开时加载）
+        const defaultLinks = [
+            { name: "机场推荐合集 【小秋】", url: "https://github.661015.xyz/" },
+            { name: "·", url: "http://661015.xyz/" },
+            { name: "edgetunnel 管理后台", url: "https://qiu000000.ccwu.cc/admin" },
+            { name: "个人主页", url: "http://www.xiaoqiu.xyz/" }
+        ];
+
+        let links = JSON.parse(localStorage.getItem('myLinks')) || defaultLinks;
+        let isEditMode = false;
+
+        // 渲染列表
+        function renderLinks() {
+            const container = document.getElementById('linksContainer');
+            container.innerHTML = '';
+            
+            links.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = `link-card p-4 rounded-2xl flex justify-between items-center bg-white/40`;
+                div.innerHTML = `
+                    <a href="${item.url}" target="_blank" class="flex-grow">
+                        <div class="text-sm font-medium text-gray-700">${item.name}</div>
+                        <div class="text-[10px] text-gray-400 font-mono">${item.url.replace('https://','').replace('http://','')}</div>
+                    </a>
+                    <div class="flex space-x-2">
+                        <button onclick="deleteLink(${index})" class="delete-btn text-red-400 hover:text-red-600 p-2 text-xs">删除</button>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // 切换管理模式
+        function toggleEditMode() {
+            isEditMode = !isEditMode;
+            const form = document.getElementById('addForm');
+            const btn = document.getElementById('manageBtn');
+            const container = document.getElementById('linksContainer');
+
+            if (isEditMode) {
+                form.classList.remove('hidden');
+                container.classList.add('edit-mode');
+                btn.innerText = '退出管理';
+                btn.classList.add('bg-gray-800', 'text-white');
+            } else {
+                form.classList.add('hidden');
+                container.classList.remove('edit-mode');
+                btn.innerText = '管理列表';
+                btn.classList.remove('bg-gray-800', 'text-white');
+            }
+            renderLinks();
+        }
+
+        // 添加链接
+        function addLink() {
+            const name = document.getElementById('newName').value;
+            const url = document.getElementById('newUrl').value;
+
+            if (name && url) {
+                links.push({ name, url });
+                saveAndRender();
+                document.getElementById('newName').value = '';
+                document.getElementById('newUrl').value = '';
+            } else {
+                alert('请填写完整信息');
+            }
+        }
+
+        // 删除链接
+        function deleteLink(index) {
+            if (confirm('确定要删除这个站点吗？')) {
+                links.splice(index, 1);
+                saveAndRender();
+            }
+        }
+
+        // 保存到本地并重新渲染
+        function saveAndRender() {
+            localStorage.setItem('myLinks', JSON.stringify(links));
+            renderLinks();
+        }
+
+        // 初始化加载
+        renderLinks();
+    </script>
+</body>
+</html>
